@@ -55,6 +55,10 @@ Os pares encaminhados para revisão são identificados por códigos `REV_MAN_...
 - Grupos transitivos incluem apenas registros efetivamente conectados por pares.
 - Registros marcados para remoção manual não podem ser escolhidos como principais.
 
+## Licença
+
+O notebook e a documentação de autoria do projeto são distribuídos sob a [licença MIT](LICENSE). A licença não abrange a base CANIE nem os produtos gerados a partir dela.
+
 ## Privacidade e dados
 
 Antes de compartilhar entradas ou produtos, verifique as condições de uso, licenciamento e eventual sensibilidade dos dados. O `.gitignore` impede o versionamento padrão das pastas de entrada e saída.
