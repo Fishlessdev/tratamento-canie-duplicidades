@@ -47,6 +47,18 @@ Também é possível utilizar um ambiente Conda para facilitar a instalação de
 
 Os pares encaminhados para revisão são identificados por códigos `REV_MAN_...`. A decisão manual informa explicitamente qual CANIE deve ser removido. Essas escolhas são decisões metodológicas do autor com base nos dados disponíveis e podem exigir revisão documental ou verificação presencial em campo.
 
+## Deduplicação complementar por código técnico
+
+Depois das decisões existentes, o notebook compara os registros remanescentes. A regra une pares isolados, no mesmo município e UF, a até 100 m, quando os códigos principais coincidem após retirar o termo de tipo, normalizar separadores e converter a numeração. A comparação preserva números de série e letras finais. Um código encontrado apenas em um nome alternativo não basta para uma fusão automática.
+
+O relatório Excel indica a decisão na aba `codigos_tecnicos`. O GeoPackage inclui a camada `pares_codigos_tecnicos`. Os pares com terceiro candidato, tipos ou séries conflitantes, códigos principais divergentes ou medidas incompatíveis ficam em revisão. Quando a entrada inclui PH, desenvolvimento linear ou desnível, a consolidação preserva o registro que contém todas as medidas informadas pelo par. Se nenhum dos registros contém esse conjunto de medidas, o par fica em revisão.
+
+Para reaplicar uma decisão humana sobre dois registros, use um CSV local opcional em `01_bases/canie_pares_confirmados.csv`, com codificação UTF-8 e as colunas `canie_a;canie_b`. Cada linha informa os dois identificadores CANIE. A aba de auditoria distingue as confirmações das decisões automáticas. Conflitos de medidas, decisões manuais anteriores de manter registros separados e terceiros concorrentes continuam na revisão.
+
+Para grupos confirmados, use o CSV local `01_bases/canie_grupos_confirmados.csv` com as colunas `canie_membro;canie_principal;justificativa`. Inclua uma linha por membro, inclusive pelo próprio registro principal. A escolha precisa preservar os tipos de medidas disponíveis. Se os valores divergirem, registre a justificativa. A aba `grupos_confirmados` preserva os valores originais e os valores do principal. O arquivo de decisões permanece junto ao extrato local.
+
+Execute `python -m unittest -v test_canie_codigos_tecnicos` para verificar exemplos de normalização, preservação de medidas e bloqueios.
+
 ## Observações metodológicas
 
 - Um par candidato não representa automaticamente uma duplicidade.
