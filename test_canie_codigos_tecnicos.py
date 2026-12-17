@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from canie_codigos_tecnicos import analisar_codigos, aplicar_codigos, ler_codigo
+from canie_codigos_tecnicos import analisar_codigos, aplicar_codigos, ler_codigo, consolidar_grupos_confirmados
 
 
 class CodigosTecnicosTest(unittest.TestCase):
@@ -78,6 +78,27 @@ class CodigosTecnicosTest(unittest.TestCase):
         final=aplicar_codigos(df,audit)
         self.assertEqual(final.canie_principal.tolist(),["2","2","2"])
         self.assertEqual(final.status_tratamento.iloc[2],"duplicado_remover")
+
+
+    def test_grupo_confirmado_preserva_ph_alternativa(self):
+        df = pd.DataFrame([
+            self.registro(1, "AB 1", ph=21),
+            self.registro(2, "CD 2", ph=20),
+            self.registro(3, "EF 3"),
+        ])
+        confirmados = pd.DataFrame({
+            "canie_membro": ["1", "2", "3"],
+            "canie_principal": ["2", "2", "2"],
+            "justificativa": ["Critério de procedência.", "", ""],
+        })
+        result, audit = consolidar_grupos_confirmados(df, confirmados, {"ph": "ph"})
+        self.assertEqual(result.canie_principal.tolist(), ["2", "2", "2"])
+        self.assertEqual(result.loc[result.status_tratamento.eq("principal"), "ph"].tolist(), [20])
+        self.assertEqual(audit.loc[audit.canie_membro.eq("1"), "ph_original"].tolist(), [21])
+        with self.assertRaises(ValueError):
+            consolidar_grupos_confirmados(df, confirmados.assign(justificativa=""), {"ph": "ph"})
+        with self.assertRaises(ValueError):
+            consolidar_grupos_confirmados(df, confirmados, {"ph": "ph"}, vetados=[("1", "3")])
 
 
 if __name__ == "__main__":

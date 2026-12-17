@@ -55,6 +55,8 @@ O relatório Excel indica a decisão na aba `codigos_tecnicos`. O GeoPackage inc
 
 Para reaplicar uma decisão humana sobre dois registros, use um CSV local opcional em `01_bases/canie_pares_confirmados.csv`, com codificação UTF-8 e as colunas `canie_a;canie_b`. Cada linha informa os dois identificadores CANIE. A aba de auditoria distingue as confirmações das decisões automáticas. Conflitos de medidas, decisões manuais anteriores de manter registros separados e terceiros concorrentes continuam na revisão.
 
+Para grupos confirmados, use o CSV local `01_bases/canie_grupos_confirmados.csv` com as colunas `canie_membro;canie_principal;justificativa`. Inclua uma linha por membro, inclusive pelo próprio registro principal. A escolha precisa preservar os tipos de medidas disponíveis. Se os valores divergirem, registre a justificativa. A aba `grupos_confirmados` preserva os valores originais e os valores do principal. O arquivo de decisões permanece junto ao extrato local.
+
 Execute `python -m unittest -v test_canie_codigos_tecnicos` para verificar exemplos de normalização, preservação de medidas e bloqueios.
 
 ## Observações metodológicas

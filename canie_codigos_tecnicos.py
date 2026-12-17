@@ -208,3 +208,51 @@ def aplicar_codigos(df, auditoria):
         )
         resultado.loc[linha_remover, "motivo_tratamento"] = par.decisao + " na etapa de códigos técnicos"
     return resultado
+
+def consolidar_grupos_confirmados(df, confirmacoes, medidas, vetados=()):
+    """Aplica grupos definidos por revisão humana e conserva todas as medidas originais na auditoria."""
+    colunas = ["canie_membro", "canie_principal", "justificativa", "situacao"]
+    colunas += [f"{m}_{lado}" for m in medidas for lado in ("original", "principal")]
+    if confirmacoes.empty:
+        return df, pd.DataFrame(columns=colunas)
+    membros = df[~df.status_tratamento.isin(STATUS_REMOVIDO)].copy()
+    ids = set(confirmacoes.canie_membro)
+    membros = membros[membros.canie_txt.isin(ids)].set_index("canie_txt", drop=False)
+    if not membros.index.is_unique or set(membros.index) != ids or confirmacoes.canie_membro.duplicated().any():
+        raise ValueError("Cada membro confirmado deve identificar exatamente um registro remanescente.")
+    grupos = confirmacoes.groupby("canie_principal", sort=False)
+    resultado = df.copy()
+    auditoria = []
+    for principal, grupo in grupos:
+        lista = set(grupo.canie_membro)
+        if principal not in lista or len(lista) < 2:
+            raise ValueError(f"O grupo de {principal} precisa incluir o principal e outro registro.")
+        raiz = membros.loc[principal]
+        antigos = resultado[resultado.canie_principal.isin(lista)]
+        envolvidos = set(antigos.canie_txt) | lista
+        if any({a, b} <= envolvidos for a, b in vetados):
+            raise ValueError(f"O grupo de {principal} contraria uma decisão anterior.")
+        notas = set(grupo.justificativa.str.strip()) - {""}
+        valores = {i: medidas_do_registro({m: membros.at[i, c] for m,c in medidas.items()}) for i in lista}
+        for i, v in valores.items():
+            if v.keys() - valores[principal].keys():
+                raise ValueError(f"O principal de {i} precisa preservar todas as medidas disponíveis.")
+            if any(v[k] != valores[principal][k] for k in v) and not notas:
+                raise ValueError(f"Medidas divergentes no grupo de {principal} exigem justificativa.")
+        universo = resultado.canie_txt.isin(lista) | resultado.canie_principal.isin(lista)
+        resultado.loc[universo, "canie_principal"] = principal
+        resultado.loc[universo, "id_linha_principal"] = raiz.id_linha
+        resultado.loc[universo, "grupo_duplicidade_auto"] = raiz.grupo_duplicidade_auto or f"CONF_{raiz.id_linha:06d}"
+        for i in grupo.canie_membro:
+            fonte = membros.loc[i]
+            estado = "principal" if i == principal else "duplicado_remover_manual"
+            selecionar = resultado.id_linha.eq(fonte.id_linha)
+            resultado.loc[selecionar, "status_tratamento"] = estado
+            resultado.loc[selecionar, "motivo_tratamento"] = "Grupo confirmado por revisão humana"
+            linha = dict(canie_membro=i, canie_principal=principal,
+                         justificativa=" | ".join(sorted(notas)), situacao=estado)
+            for m,c in medidas.items():
+                linha[f"{m}_original"] = fonte[c]
+                linha[f"{m}_principal"] = raiz[c]
+            auditoria.append(linha)
+    return resultado, pd.DataFrame(auditoria, columns=colunas)
